@@ -490,6 +490,12 @@ Default legacy rules remain the baseline. See [BOT_STRATEGIES](../BOT_STRATEGIES
 
 ### Special communicator recruitment
 
+In 规程 each draw first looks for another recruitable operator of the carrier's first bond. If none qualify,
+the communicator can return the carrier's normal form even above shop level or at zero stock
+([#1161](https://github.com/sganggs/Stronghold-Protocol/issues/1161), shop V 魔王 and shop II 精锐镜匠).
+[ASSUMED] For ordinary carriers, use a pool copy when available. An excess copy holds zero stock until the
+usual merge accounting applies. Selling it alone does not create stock. Other items keep their own filters.
+
 The profile's `recruitTierExempt` explicitly marks only Ironhide. A first-bond communicator used on that special carrier
 can recruit its normal form above shop level without placing it in ordinary stock. Ordinary candidates keep their level,
 stock and ban gates; exact-tier draws and the paging module do not inherit the exception.

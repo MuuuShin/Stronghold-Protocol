@@ -26,6 +26,42 @@ function setup(t, seed, level) {
 
 const chessOf = (ps) => [...ps.board.values(), ...ps.hand, ...ps.temp].filter((p) => p?.kind === 'chess');
 
+const KING = 'chess_char_6_12_a', MIRROR = 'chess_char_1_20_a', ELITE = 'chess_char_1_20_b';
+const IRON = 'chess_char_5_22_a';
+
+test('#1161: a carrier above shop level still uses available stock', t => {
+  const { m, ps, equip } = setup(t, 1, 5);
+  const carrier = give(m, ps, KING);
+  const left = m.pool.left(KING);
+  assert.ok(left > 0);
+  assert.deepEqual(equip(giveItem(m, ps, PHONE), carrier), { ok: true });
+  assert.equal(chessOf(ps).filter(p => p.id === KING).length, 2);
+  assert.equal(m.pool.left(KING), left - 1);
+});
+
+test('#1161: an exhausted elite carrier gives a normal copy without adding stock on sale', t => {
+  const { m, ps, equip } = setup(t, 1, 2);
+  const carrier = give(m, ps, ELITE);
+  for (let i = 0; i < 3; i++) give(m, ps, ELITE);
+  assert.equal(m.pool.left(MIRROR), 0);
+  assert.deepEqual(equip(giveItem(m, ps, PHONE), carrier), { ok: true });
+  assert.equal(chessOf(ps).filter(p => p.id === ELITE).length, 4);
+  const copies = chessOf(ps).filter(p => p.id === MIRROR);
+  assert.equal(copies.length, 1);
+  assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: copies[0].uid }), { ok: true });
+  assert.equal(m.pool.left(MIRROR), 0);
+});
+
+test('#1161: advanced communicator takes the last other copy, then gives the carrier', t => {
+  const { m, ps, equip } = setup(t, 1, 2);
+  const carrier = give(m, ps, IRON);
+  for (const id of [ELITE, ELITE, ELITE, MIRROR, MIRROR]) give(m, ps, id);
+  assert.equal(m.pool.left(MIRROR), 1);
+  assert.deepEqual(equip(giveItem(m, ps, GOLD_PHONE), carrier), { ok: true });
+  assert.equal(chessOf(ps).filter(p => p.id === ELITE).length, 4);
+  assert.equal(chessOf(ps).filter(p => p.id === IRON).length, 2);
+});
+
 test('第三期下半 简易通讯机 on 渡桥 (visiShip first): another 远见 operator every time, never 渡桥 itself', (t) => {
   assert.ok(BRIDGE, '渡桥 is sold on 第三期下半');
   const own = V311.chess[BRIDGE].charId;

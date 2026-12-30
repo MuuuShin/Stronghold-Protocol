@@ -366,7 +366,7 @@ const ITEM_HANDLERS = {
   use_equip_next_gold: {
     onEquip(ctx, ev) { ctx.addPendingFunds(int(paramsOf(ctx, ev.item).count, 2)); },
   },
-  // 简易通讯机 (规程): FIRST bond, tier ≤ shop level; an explicitly marked special carrier may recruit its own base form.
+  // 简易通讯机 (规程): shop level and stock limit the search for another operator, not the fallback (#1161).
   // Another operator of that bond first (GitHub #1088, round 110: official play gives 薇薇安娜 / 锏 for 复奏 and other
   // 远见 for 渡桥, never the carrier itself, while the sim drew the carrier 2 times in 3): the carrier's own operator only
   // when no other one can be had — 录像 BV1FVWN6VEAr (§37.214): on 第三期上半 shop II 暴躁铁皮's emptyShip had nobody
@@ -378,10 +378,16 @@ const ITEM_HANDLERS = {
       const own = ctx.gd.chess(ev.target.id)?.charId ?? null;
       let got = 0;
       if (first) {
-        const opts = { bond: first, maxTier: ctx.shopLevel(), tierExemptChess: [ctx.gd.baseIdOf(ev.target.id)] };
+        const base = ctx.gd.baseIdOf(ev.target.id);
+        const opts = { bond: first, maxTier: ctx.shopLevel(), tierExemptChess: [base] };
         for (let k = 0; k < n; k++) {
           const id = (own && ctx.rollChess({ ...opts, filter: (cid) => ctx.gd.chess(cid)?.charId !== own })) || ctx.rollChess(opts);
-          if (id && ctx.grantChess(id)) got++;
+          if (id) {
+            if (ctx.grantChess(id)) got++;
+          } else if (ctx.gd.config.version?.family === 'regulation' && ctx.gd.visibleChess.includes(base)) {
+            // [ASSUMED] Take a normal copy if available. At zero stock the extra copy returns nothing on sale.
+            if (ctx.grantChess(base) || ctx.grantChess(base, { requirePool: false, fromPool: false })) got++;
+          }
         }
       }
       if (!got) toastNothing(ctx, ev);
